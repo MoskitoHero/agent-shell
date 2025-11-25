@@ -120,12 +120,17 @@ Returns an agent configuration alist using `agent-shell-make-agent-config'."
    :welcome-function #'agent-shell-google--gemini-welcome-message
    :needs-authentication t
    :authenticate-request-maker (lambda ()
-                                 (cond ((map-elt agent-shell-google-authentication :api-key)
-                                        (acp-make-authenticate-request :method-id "gemini-api-key"))
-                                       ((map-elt agent-shell-google-authentication :vertex-ai)
-                                        (acp-make-authenticate-request :method-id "vertex-ai"))
-                                       (t
-                                        (acp-make-authenticate-request :method-id "oauth-personal"))))
+                                 (let ((method-id (cond ((map-elt agent-shell-google-authentication :api-key)
+                                                         "gemini-api-key")
+                                                        ((map-elt agent-shell-google-authentication :vertex-ai)
+                                                         "vertex-ai")
+                                                        (t
+                                                         "oauth-personal"))))
+                                   `((:method . "authenticate")
+                                     (:params . ((methodId . ,method-id)
+                                                 (authMethod . ((id . ,method-id)
+                                                                (name . ,method-id)
+                                                                (description . ,method-id))))))))
    :client-maker (lambda (buffer)
                    (agent-shell-google-make-gemini-client :buffer buffer))
    :install-instructions "See https://github.com/google-gemini/gemini-cli for installation."))
